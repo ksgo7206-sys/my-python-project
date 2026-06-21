@@ -1,0 +1,267 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>AI Chat</title>
+
+<style>
+body {
+    font-family: Arial, sans-serif;
+    margin: 0;
+    background: #f5f5f5;
+}
+
+.container {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 20px;
+}
+
+h1 {
+    text-align: center;
+}
+
+#chat {
+    height: 500px;
+    overflow-y: auto;
+    background: white;
+    border: 1px solid #ddd;
+    padding: 15px;
+    margin-bottom: 15px;
+}
+
+.message {
+    margin: 10px 0;
+    padding: 10px;
+    border-radius: 10px;
+}
+
+.user {
+    background: #d9ecff;
+    text-align: right;
+}
+
+.assistant {
+    background: #ececec;
+}
+
+.input-area {
+    display: flex;
+    gap: 10px;
+}
+
+#message {
+    flex: 1;
+    padding: 10px;
+}
+
+button {
+    padding: 10px 20px;
+    cursor: pointer;
+}
+
+.request-area {
+    text-align: center;
+    margin-top: 15px;
+}
+
+/* Модальное окно */
+
+.modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+}
+
+.modal {
+    background: white;
+    width: 400px;
+    max-width: 90%;
+    padding: 20px;
+    border-radius: 12px;
+    box-shadow: 0 0 20px rgba(0,0,0,0.2);
+}
+
+.modal h2 {
+    margin-top: 0;
+    text-align: center;
+}
+
+.modal input,
+.modal textarea {
+    width: 100%;
+    padding: 10px;
+    margin-bottom: 10px;
+    box-sizing: border-box;
+}
+
+.modal textarea {
+    resize: vertical;
+    min-height: 80px;
+}
+
+.modal-buttons {
+    display: flex;
+    gap: 10px;
+}
+
+.modal-buttons button {
+    flex: 1;
+}
+</style>
+
+</head>
+<body>
+
+<div class="container">
+
+    <h1>Локальный AI-чат</h1>
+
+    <div id="chat"></div>
+
+    <div class="input-area">
+        <input
+            id="message"
+            type="text"
+            placeholder="Введите сообщение..."
+        >
+
+        <button onclick="sendMessage()">
+            Отправить
+        </button>
+    </div>
+
+    
+
+</div>
+
+<!-- Модальное окно -->
+
+
+
+<script>
+
+
+
+
+
+
+
+const chat = document.getElementById("chat");
+
+/* добавить сообщение в чат */
+function addMessage(text, type = "assistant") {
+    const div = document.createElement("div");
+    div.classList.add("message", type);
+    div.textContent = text;
+    chat.appendChild(div);
+    chat.scrollTop = chat.scrollHeight;
+}
+
+/* показать форму заявки в чате */
+function showRequestForm() {
+
+    const div = document.createElement("div");
+    div.classList.add("message", "assistant");
+
+    div.innerHTML = `
+        <b>Оставить заявку</b><br><br>
+        <input id="r_name" placeholder="Имя"><br><br>
+        <input id="r_phone" placeholder="Телефон"><br><br>
+        <input id="r_email" placeholder="Email"><br><br>
+        <textarea id="r_comment" placeholder="Комментарий"></textarea><br><br>
+        <button onclick="sendRequest()">Отправить заявку</button>
+    `;
+
+    chat.appendChild(div);
+    chat.scrollTop = chat.scrollHeight;
+}
+
+/* отправка заявки */
+async function sendRequest() {
+
+    const name = document.getElementById("r_name").value;
+    const phone = document.getElementById("r_phone").value;
+    const email = document.getElementById("r_email").value;
+    const comment = document.getElementById("r_comment").value;
+
+    addMessage("📤 Отправляю заявку...", "assistant");
+
+    try {
+
+        const response = await fetch("/api/request", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                name,
+                phone,
+                email,
+                comment
+            })
+        });
+
+        const data = await response.json();
+
+        addMessage("🤖 " + data.answer, "assistant");
+
+    } catch (e) {
+        addMessage("Ошибка соединения с сервером", "assistant");
+    }
+}
+
+/* чат с Ollama */
+async function sendMessage() {
+
+    const input = document.getElementById("message");
+    const message = input.value.trim();
+
+    if (!message) return;
+
+    addMessage(message, "user");
+    input.value = "";
+
+    try {
+
+        const response = await fetch("/api/chat", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ message })
+        });
+
+        const data = await response.json();
+
+        addMessage(data.answer, "assistant");
+
+        /* если пользователь пишет "заявка" — показываем форму */
+        if (message.toLowerCase().includes("заяв")) {
+            showRequestForm();
+        }
+
+    } catch (e) {
+        addMessage("Ошибка сервера", "assistant");
+    }
+}
+
+document.getElementById("message")
+    .addEventListener("keydown", (e) => {
+        if (e.key === "Enter") sendMessage();
+    });
+
+
+
+</script>
+
+</body>
+</html>
+
